@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Find It">
 <style>
-/* Раскладка: один экран телефона. Три шага сменяют друг друга: выбор фото, обводка пальцем, находки. */
+/* Раскладка: один экран телефона. Шаги сменяют друг друга: выбор фото, обводка пальцем, скан, находки. */
 :root{
   --bg:#f3f4f0; --surface:#ffffff; --ink:#18211d; --muted:#5f6b65; --line:#d9ddd6;
   --accent:#0d6b52; --accent-ink:#ffffff; --warn:#a4560a;
@@ -30,16 +30,18 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16p
 main{max-width:560px;margin:0 auto;padding:20px 16px 32px;display:flex;flex-direction:column;gap:16px;min-height:100%}
 h1{font-size:26px;line-height:1.15;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
 h2{font-size:18px;margin:0;font-weight:650}
+h3{font-size:14px;margin:0;font-weight:600;color:var(--muted)}
 p{margin:0}
 .muted{color:var(--muted);font-size:15px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-button,.filebtn{font:inherit;font-weight:650;border-radius:12px;padding:14px 18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;min-height:48px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.filebtn,.store{font:inherit;font-weight:650;border-radius:12px;padding:14px 18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;min-height:48px}
 button.primary,.filebtn{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 button.wide,.filebtn.wide{width:100%;text-align:center}
 button:disabled{opacity:.45}
-button:focus-visible,.filebtn:focus-within,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:focus-visible,.filebtn:focus-within,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .filebtn{position:relative;display:block}
+.filebtn.plain{background:var(--surface);color:var(--ink);border-color:var(--line)}
 .filebtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
 .pill{display:inline-block;font-size:13px;font-weight:550;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
 .pill.ok{color:var(--accent);border-color:var(--accent)}
@@ -48,16 +50,34 @@ button:focus-visible,.filebtn:focus-within,a:focus-visible{outline:3px solid var
   touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .stage img{display:block;max-width:100%;max-height:50vh;width:auto;height:auto;pointer-events:none}
 .stage canvas{position:absolute;left:0;top:0;width:100%;height:100%}
-.cut{display:block;max-width:100%;max-height:34vh;border-radius:12px;border:1px solid var(--line);margin:0 auto}
+.sticker{display:block;max-width:70%;max-height:30vh;margin:4px auto;filter:drop-shadow(0 8px 14px rgba(0,0,0,.28))}
+.chip{font-size:14px;font-weight:600;padding:8px 12px;min-height:38px;border-radius:999px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw{display:inline-block;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);vertical-align:-3px;margin-right:6px}
+#q{font:inherit;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tabs button{padding:10px 6px;font-size:14px;min-height:42px}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stores{display:flex;flex-direction:column;gap:8px}
+.store{display:flex;justify-content:space-between;align-items:center;gap:10px;text-decoration:none}
+.store small{font-weight:500;color:var(--muted);font-size:13px;text-align:right}
+.store.off{opacity:.45;pointer-events:none}
 ol.res{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-ol.res li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line);min-width:0}
+ol.res li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line);min-width:0;align-items:center}
 ol.res li:first-child{border-top:0}
-.num{color:var(--muted);font-size:13px;width:20px;flex:none;padding-top:2px;font-variant-numeric:tabular-nums}
-.t{font-weight:550;overflow-wrap:anywhere}
+.thumb{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;border:1px solid var(--line);background:var(--bg)}
+.b{min-width:0}
+.t{font-weight:550;overflow-wrap:anywhere;color:var(--ink);text-decoration:none;display:block}
 .src{font-size:13px;color:var(--muted)}
-.locked .b{filter:blur(6px)}
+.locked .b,.locked .thumb{filter:blur(6px);pointer-events:none}
 .note{font-size:14px;color:var(--muted);border-left:3px solid var(--warn);padding:6px 12px}
 [hidden]{display:none !important}
+@media (prefers-reduced-motion:no-preference){
+  .pop{animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
+  .rise{animation:rise .4s ease-out both}
+  @keyframes pop{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+  @keyframes rise{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+}
 </style>
 </head>
 <body>
@@ -68,30 +88,48 @@ ol.res li:first-child{border-top:0}
   </header>
 
   <section id="v-pick" class="card">
-    <p class="muted" data-t="pickLead">Скриншот из TikTok или Instagram, фото с улицы, кадр из галереи.</p>
-    <label class="filebtn wide" for="file"><span data-t="pick">Выбрать фото</span><input id="file" type="file" accept="image/*"></label>
-    <button id="install" class="wide" type="button" hidden data-t="install">Установить на телефон</button>
-    <p id="iosHint" class="muted" hidden data-t="iosHint">Чтобы поставить на экран iPhone: кнопка «Поделиться» в Safari, затем «На экран Домой».</p>
+    <p class="muted" data-t="pickLead"></p>
+    <label class="filebtn wide" for="file"><span data-t="pick"></span><input id="file" type="file" accept="image/*"></label>
+    <button id="install" class="wide" type="button" hidden data-t="install"></button>
+    <p id="iosHint" class="muted" hidden data-t="iosHint"></p>
   </section>
 
   <section id="v-draw" class="card" hidden>
-    <h2 data-t="drawTitle">Обведите вещь пальцем</h2>
+    <h2 id="drawTitle" data-t="drawTitle"></h2>
     <div class="stagewrap"><div id="stage" class="stage"><img id="img" alt=""><canvas id="cv"></canvas></div></div>
-    <p id="drawHint" class="muted" data-t="drawHint">Ведите пальцем вокруг одной вещи. Линия замкнётся сама, когда отпустите.</p>
-    <div class="row">
-      <button id="redo" type="button" disabled data-t="redo">Обвести заново</button>
-      <label class="filebtn" for="file2" style="background:var(--surface);color:var(--ink);border-color:var(--line)"><span data-t="other">Другое фото</span><input id="file2" type="file" accept="image/*"></label>
+    <p id="drawHint" class="muted" aria-live="polite"></p>
+    <div class="row" id="drawBtns">
+      <button id="redo" type="button" disabled data-t="redo"></button>
+      <label class="filebtn plain" for="file2"><span data-t="other"></span><input id="file2" type="file" accept="image/*"></label>
     </div>
-    <button id="go" class="primary wide" type="button" disabled data-t="go">Найти эту вещь</button>
+    <button id="go" class="primary wide" type="button" disabled data-t="go"></button>
   </section>
 
   <section id="v-res" class="card" hidden>
-    <h2 data-t="resTitle">Что уйдёт в поиск</h2>
-    <img id="cut" class="cut" alt="">
-    <p class="note" data-t="demoNote">Это пример без настоящего поиска. Ниже находки из теста на другом фото, а не по вашему.</p>
-    <ol id="res" class="res"></ol>
-    <button id="unlock" class="primary wide" type="button" data-t="unlock">Открыть все находки — $4.99 в неделю</button>
-    <button id="back" class="wide" type="button" data-t="back">Обвести другую вещь</button>
+    <img id="sticker" class="sticker" alt="">
+    <div class="row" style="justify-content:center"><span class="pill" id="colorPill"></span><span class="pill" id="srcPill"></span></div>
+
+    <div id="catBlock" style="display:flex;flex-direction:column;gap:8px">
+      <h3 data-t="catTitle"></h3>
+      <div id="cats" class="row"></div>
+    </div>
+
+    <div id="realBlock" hidden style="display:flex;flex-direction:column;gap:8px">
+      <h3 data-t="realTitle"></h3>
+      <ol id="res" class="res"></ol>
+      <button id="unlock" class="primary wide" type="button" data-t="unlock"></button>
+    </div>
+
+    <label for="q"><h3 data-t="qTitle"></h3></label>
+    <input id="q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="buy" aria-selected="true" data-t="tabBuy"></button>
+      <button type="button" role="tab" data-tab="cheap" aria-selected="false" data-t="tabCheap"></button>
+      <button type="button" role="tab" data-tab="used" aria-selected="false" data-t="tabUsed"></button>
+    </div>
+    <div id="stores" class="stores"></div>
+    <p id="resNote" class="note"></p>
+    <button id="back" class="wide" type="button" data-t="back"></button>
   </section>
 </main>
 <script>
@@ -101,24 +139,50 @@ var T={
  ru:{title:"Найди вещь по фото",pickLead:"Скриншот из TikTok или Instagram, фото с улицы, кадр из галереи.",pick:"Выбрать фото",install:"Установить на телефон",
   iosHint:"Чтобы поставить на экран iPhone: кнопка «Поделиться» в Safari, затем «На экран Домой».",drawTitle:"Обведите вещь пальцем",
   drawHint:"Ведите пальцем вокруг одной вещи. Линия замкнётся сама, когда отпустите.",drawSmall:"Слишком маленькая область. Обведите вещь целиком.",
-  drawOk:"Область выбрана. Можно искать или обвести заново.",redo:"Обвести заново",other:"Другое фото",go:"Найти эту вещь",resTitle:"Что уйдёт в поиск",
-  demoNote:"Это пример без настоящего поиска. Ниже находки из теста на другом фото, а не по вашему.",unlock:"Открыть все находки — $4.99 в неделю",
+  drawOk:"Область выбрана. Можно искать или обвести заново.",redo:"Обвести заново",other:"Другое фото",go:"Найти эту вещь",
+  s1:"Вырезаю вещь",s2:"Определяю цвет",s3:"Ищу по магазинам",
+  catTitle:"Что это за вещь?",realTitle:"Нашли по фото",qTitle:"Запрос для магазинов (можно поправить)",unlock:"Открыть все находки — $4.99 в неделю",
+  tabBuy:"Где купить",tabCheap:"Дешевле",tabUsed:"Секонд",open:"открыть",pickCat:"сначала выберите вещь",
+  color:"Цвет",onDevice:"цвет определён на телефоне",viaLens:"поиск по фото",
+  noteLocal:"В этой ссылке нет сервера поиска. Телефон сам определил цвет, вы выбрали тип вещи, кнопки открывают поиск в магазинах по этим словам.",
+  noteReal:"Находки пришли из поиска по фото. Оплаты в примере нет: кнопка просто открывает список.",
+  noteFail:"Поиск по фото не ответил. Ниже ссылки в магазины по словам.",
   back:"Обвести другую вещь",app:"Открыто как приложение",web:"Открыто в браузере",bad:"Этот файл не открылся как картинка. Выберите JPG, PNG или WEBP."},
  en:{title:"Find it by photo",pickLead:"A TikTok or Instagram screenshot, a street photo, a picture from your gallery.",pick:"Choose a photo",install:"Install on phone",
   iosHint:"To add it to your iPhone: tap Share in Safari, then Add to Home Screen.",drawTitle:"Circle the item with your finger",
   drawHint:"Draw around one item. The line closes when you lift your finger.",drawSmall:"That area is too small. Circle the whole item.",
-  drawOk:"Area selected. Search it or draw again.",redo:"Draw again",other:"Another photo",go:"Find this item",resTitle:"What goes to search",
-  demoNote:"This is a demo with no real search. The results below come from a test on a different photo.",unlock:"Unlock all results — $4.99 a week",
+  drawOk:"Area selected. Search it or draw again.",redo:"Draw again",other:"Another photo",go:"Find this item",
+  s1:"Cutting out the item",s2:"Reading the color",s3:"Searching stores",
+  catTitle:"What is this item?",realTitle:"Found by photo",qTitle:"Store search words (you can edit)",unlock:"Unlock all results — $4.99 a week",
+  tabBuy:"Where to buy",tabCheap:"Cheaper",tabUsed:"Secondhand",open:"open",pickCat:"pick the item type first",
+  color:"Color",onDevice:"color read on your phone",viaLens:"photo search",
+  noteLocal:"This link has no search server. Your phone read the color, you picked the item type, and the buttons open store searches for those words.",
+  noteReal:"These results come from photo search. The demo takes no payment: the button just opens the list.",
+  noteFail:"Photo search did not answer. Below are store links by words.",
   back:"Circle another item",app:"Running as an app",web:"Running in the browser",bad:"This file did not open as an image. Choose a JPG, PNG or WEBP."},
  es:{title:"Encuéntralo por foto",pickLead:"Una captura de TikTok o Instagram, una foto de la calle, una imagen de tu galería.",pick:"Elegir foto",install:"Instalar en el teléfono",
   iosHint:"Para añadirla al iPhone: toca Compartir en Safari y luego Añadir a pantalla de inicio.",drawTitle:"Rodea la prenda con el dedo",
   drawHint:"Dibuja alrededor de una prenda. La línea se cierra al levantar el dedo.",drawSmall:"El área es demasiado pequeña. Rodea la prenda entera.",
-  drawOk:"Área seleccionada. Busca o dibuja de nuevo.",redo:"Dibujar de nuevo",other:"Otra foto",go:"Buscar esta prenda",resTitle:"Lo que va a la búsqueda",
-  demoNote:"Esto es una demo sin búsqueda real. Los resultados de abajo son de una prueba con otra foto.",unlock:"Ver todos los resultados — $4.99 por semana",
+  drawOk:"Área seleccionada. Busca o dibuja de nuevo.",redo:"Dibujar de nuevo",other:"Otra foto",go:"Buscar esta prenda",
+  s1:"Recortando la prenda",s2:"Leyendo el color",s3:"Buscando en tiendas",
+  catTitle:"¿Qué prenda es?",realTitle:"Encontrado por foto",qTitle:"Palabras para las tiendas (puedes editarlas)",unlock:"Ver todos los resultados — $4.99 por semana",
+  tabBuy:"Dónde comprar",tabCheap:"Más barato",tabUsed:"Segunda mano",open:"abrir",pickCat:"primero elige la prenda",
+  color:"Color",onDevice:"color leído en tu teléfono",viaLens:"búsqueda por foto",
+  noteLocal:"Este enlace no tiene servidor de búsqueda. Tu teléfono leyó el color, tú elegiste la prenda y los botones abren la búsqueda en tiendas con esas palabras.",
+  noteReal:"Los resultados vienen de la búsqueda por foto. La demo no cobra: el botón solo abre la lista.",
+  noteFail:"La búsqueda por foto no respondió. Abajo hay enlaces a tiendas por palabras.",
   back:"Rodear otra prenda",app:"Abierta como app",web:"Abierta en el navegador",bad:"El archivo no se abrió como imagen. Elige JPG, PNG o WEBP."}
 };
+/* [запрос на английском, ru, en, es] */
+var CATS=[["jacket","куртка","jacket","chaqueta"],["coat","пальто","coat","abrigo"],["hoodie","худи","hoodie","sudadera"],["sweater","свитер","sweater","suéter"],
+ ["shirt","рубашка","shirt","camisa"],["t-shirt","футболка","t-shirt","camiseta"],["dress","платье","dress","vestido"],["skirt","юбка","skirt","falda"],
+ ["jeans","джинсы","jeans","jeans"],["pants","брюки","pants","pantalón"],["sneakers","кроссовки","sneakers","zapatillas"],["boots","ботинки","boots","botas"],
+ ["bag","сумка","bag","bolso"],["sunglasses","очки","sunglasses","gafas de sol"],["hat","шапка","hat","gorro"]];
+var COLORS={black:["black","чёрный","black","negro"],white:["white","белый","white","blanco"],gray:["gray","серый","gray","gris"],beige:["beige","бежевый","beige","beige"],
+ brown:["brown","коричневый","brown","marrón"],red:["red","красный","red","rojo"],orange:["orange","оранжевый","orange","naranja"],yellow:["yellow","жёлтый","yellow","amarillo"],
+ green:["green","зелёный","green","verde"],blue:["blue","синий","blue","azul"],navy:["navy blue","тёмно-синий","navy","azul marino"],purple:["purple","фиолетовый","purple","morado"],pink:["pink","розовый","pink","rosa"]};
 var lang=(navigator.language||"en").slice(0,2).toLowerCase();if(!T[lang])lang="en";
-var L=T[lang];document.documentElement.lang=lang;
+var L=T[lang],LI={ru:1,en:2,es:3}[lang];document.documentElement.lang=lang;
 Array.prototype.forEach.call(document.querySelectorAll("[data-t]"),function(el){var k=el.getAttribute("data-t");if(L[k])el.textContent=L[k];});
 
 var $=function(id){return document.getElementById(id);};
@@ -133,11 +197,14 @@ var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="
 if(isIOS&&!standalone)$("iosHint").hidden=false;
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
 
-/* Экраны */
+/* Есть ли сервер поиска рядом со страницей (на GitHub Pages его нет) */
+var hasBackend=false;
+fetch("api/health",{cache:"no-store"}).then(function(r){return r.ok?r.json():null;}).then(function(j){hasBackend=!!(j&&j.ok);}).catch(function(){});
+
 function show(id){["v-pick","v-draw","v-res"].forEach(function(v){$(v).hidden=(v!==id);});window.scrollTo(0,0);}
 
 /* Фото */
-var img=$("img"),cv=$("cv"),nat={w:0,h:0},pts=[],drawing=false,closed=false;
+var img=$("img"),cv=$("cv"),nat={w:0,h:0},pts=[],drawing=false,closed=false,scanning=false;
 function load(f){
   if(!f)return;
   img.onload=function(){nat={w:img.naturalWidth,h:img.naturalHeight};pts=[];closed=false;show("v-draw");fit();state();};
@@ -150,65 +217,186 @@ $("file2").addEventListener("change",function(){load(this.files&&this.files[0]);
 /* Обводка пальцем */
 function fit(){var r=img.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));draw();}
 window.addEventListener("resize",fit);
-function trace(c,w,h){c.moveTo(pts[0].x*w,pts[0].y*h);for(var i=1;i<pts.length;i++)c.lineTo(pts[i].x*w,pts[i].y*h);}
-function draw(){
+function trace(c,w,h,p){p=p||pts;c.moveTo(p[0].x*w,p[0].y*h);for(var i=1;i<p.length;i++)c.lineTo(p[i].x*w,p[i].y*h);}
+function draw(scanY){
   var c=cv.getContext("2d"),w=cv.width,h=cv.height,d=window.devicePixelRatio||1;
   c.clearRect(0,0,w,h);if(pts.length<2)return;
   if(closed){c.beginPath();c.rect(0,0,w,h);trace(c,w,h);c.closePath();c.fillStyle="rgba(8,14,12,.6)";c.fill("evenodd");}
-  c.lineJoin="round";c.lineCap="round";
-  c.beginPath();trace(c,w,h);if(closed)c.closePath();
-  c.lineWidth=5*d;c.strokeStyle="rgba(0,0,0,.45)";c.stroke();
-  c.lineWidth=3*d;c.strokeStyle="#ffffff";c.stroke();
+  if(closed&&scanY!=null){
+    var b=box(),y=(b.y+b.h*scanY)*h,band=Math.max(24*d,b.h*h*0.18);
+    c.save();c.beginPath();trace(c,w,h);c.closePath();c.clip();
+    var g=c.createLinearGradient(0,y-band,0,y);g.addColorStop(0,"rgba(76,199,159,0)");g.addColorStop(1,"rgba(76,199,159,.55)");
+    c.fillStyle=g;c.fillRect(0,y-band,w,band);c.fillStyle="#eafff6";c.fillRect(0,y-1.5*d,w,3*d);c.restore();
+  }
+  c.lineJoin="round";c.lineCap="round";c.beginPath();trace(c,w,h);if(closed)c.closePath();
+  c.lineWidth=5*d;c.strokeStyle="rgba(0,0,0,.45)";c.stroke();c.lineWidth=3*d;c.strokeStyle=scanY!=null?"#4cc79f":"#ffffff";c.stroke();
 }
 function box(){
   var x0=1,y0=1,x1=0,y1=0;pts.forEach(function(p){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);});
   var pad=0.02;x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(1,x1+pad);y1=Math.min(1,y1+pad);
   return {x:x0,y:y0,w:x1-x0,h:y1-y0};
 }
-function state(msg){$("go").disabled=!closed;$("redo").disabled=!pts.length;$("drawHint").textContent=msg||(closed?L.drawOk:L.drawHint);}
+function state(msg){$("go").disabled=!closed||scanning;$("redo").disabled=!pts.length||scanning;$("drawHint").textContent=msg||(closed?L.drawOk:L.drawHint);}
 function pos(ev){var r=cv.getBoundingClientRect();return {x:Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(ev.clientY-r.top)/r.height))};}
-cv.addEventListener("pointerdown",function(ev){ev.preventDefault();drawing=true;closed=false;pts=[pos(ev)];try{cv.setPointerCapture(ev.pointerId);}catch(e){}draw();state();});
+cv.addEventListener("pointerdown",function(ev){if(scanning)return;ev.preventDefault();drawing=true;closed=false;pts=[pos(ev)];try{cv.setPointerCapture(ev.pointerId);}catch(e){}draw();state();});
 cv.addEventListener("pointermove",function(ev){
-  if(!drawing)return;ev.preventDefault();
-  var p=pos(ev),q=pts[pts.length-1];
-  if(Math.abs(p.x-q.x)+Math.abs(p.y-q.y)<0.004)return;
-  pts.push(p);draw();
+  if(!drawing)return;ev.preventDefault();var p=pos(ev),q=pts[pts.length-1];
+  if(Math.abs(p.x-q.x)+Math.abs(p.y-q.y)<0.004)return;pts.push(p);draw();
 });
 function finish(){
-  if(!drawing)return;drawing=false;
-  var b=pts.length>=8?box():null;
+  if(!drawing)return;drawing=false;var b=pts.length>=8?box():null;
   if(!b||b.w<0.08||b.h<0.08){pts=[];closed=false;draw();state(L.drawSmall);return;}
   closed=true;draw();state();
 }
 cv.addEventListener("pointerup",finish);cv.addEventListener("pointercancel",finish);
 $("redo").addEventListener("click",function(){pts=[];closed=false;draw();state();});
 
-/* Вырезка: прямоугольник вокруг обведённой области, до 1024 px по длинной стороне */
-function cutout(){
-  var b=box(),sw=Math.max(1,Math.round(b.w*nat.w)),sh=Math.max(1,Math.round(b.h*nat.h)),k=Math.min(1,1024/Math.max(sw,sh));
-  var c=document.createElement("canvas");c.width=Math.max(1,Math.round(sw*k));c.height=Math.max(1,Math.round(sh*k));
-  c.getContext("2d").drawImage(img,Math.round(b.x*nat.w),Math.round(b.y*nat.h),sw,sh,0,0,c.width,c.height);
-  return c.toDataURL("image/jpeg",0.85);
+/* Вырезки: прямоугольник для поиска, наклейка по контуру для показа */
+function region(maxSide){
+  var b=box(),sw=Math.max(1,Math.round(b.w*nat.w)),sh=Math.max(1,Math.round(b.h*nat.h)),k=Math.min(1,maxSide/Math.max(sw,sh));
+  return {b:b,sx:Math.round(b.x*nat.w),sy:Math.round(b.y*nat.h),sw:sw,sh:sh,w:Math.max(1,Math.round(sw*k)),h:Math.max(1,Math.round(sh*k))};
 }
-var EXAMPLE=[["Women's Real Leather Quilted Biker Jacket – Roma","Kern Leather"],["Women Black Cowhide Leather Cafe Racer Jacket, Slim Fit","Ballwool"],
- ["Women's Black Quilted Lambskin Leather Biker Jacket","SaltCo Leather"],["Handmade Lambskin Leather Biker Jacket: Women's Vintage","Etsy"],
- ["Mia | Women's Quilted-Sleeve Moto Genuine Leather Biker","Prescott Mode"],["MOLLISON JACKET","Belstaff.com"],["Monica Asymmetrical Leather Moto Jacket","Wilsons Leather"]];
-var unlocked=false;
-function results(){
-  var ol=$("res");ol.textContent="";
-  EXAMPLE.forEach(function(r,i){
-    var li=document.createElement("li");if(!unlocked&&i>=3)li.className="locked";
-    var n=document.createElement("span");n.className="num";n.textContent=String(i+1);
-    var b=document.createElement("div");b.className="b";
-    var t=document.createElement("div");t.className="t";t.textContent=r[0];
-    var s=document.createElement("div");s.className="src";s.textContent=r[1];
-    b.appendChild(t);b.appendChild(s);li.appendChild(n);li.appendChild(b);ol.appendChild(li);
+function local(r,shrink){ /* точки контура в координатах вырезки; shrink стягивает контур к центру */
+  var p=pts.map(function(q){return {x:(q.x-r.b.x)/r.b.w,y:(q.y-r.b.y)/r.b.h};});
+  if(!shrink)return p;
+  var cx=0,cy=0;p.forEach(function(q){cx+=q.x;cy+=q.y;});cx/=p.length;cy/=p.length;
+  return p.map(function(q){return {x:cx+(q.x-cx)*shrink,y:cy+(q.y-cy)*shrink};});
+}
+function searchJpeg(){
+  var r=region(1024),c=document.createElement("canvas");c.width=r.w;c.height=r.h;
+  c.getContext("2d").drawImage(img,r.sx,r.sy,r.sw,r.sh,0,0,r.w,r.h);
+  var q=0.85,out=c.toDataURL("image/jpeg",q);
+  while(out.length>650000&&q>0.4){q-=0.15;out=c.toDataURL("image/jpeg",q);}
+  return out.slice(out.indexOf(",")+1);
+}
+function stickerPng(){
+  var r=region(640),m=14,c=document.createElement("canvas");c.width=r.w+2*m;c.height=r.h+2*m;
+  var x=c.getContext("2d"),p=local(r);
+  x.translate(m,m);x.lineJoin="round";x.beginPath();trace(x,r.w,r.h,p);x.closePath();
+  x.lineWidth=2*m-4;x.strokeStyle="#ffffff";x.stroke();x.fillStyle="#ffffff";x.fill();
+  x.save();x.beginPath();trace(x,r.w,r.h,p);x.closePath();x.clip();x.drawImage(img,r.sx,r.sy,r.sw,r.sh,0,0,r.w,r.h);x.restore();
+  return c.toDataURL("image/png");
+}
+/* Цвет: считаем точки внутри стянутого контура и берём самый частый именованный цвет */
+function nameOf(r,g,b){
+  var mx=Math.max(r,g,b),mn=Math.min(r,g,b),v=mx/255,s=mx?(mx-mn)/mx:0,h=0,d=mx-mn;
+  if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360;}
+  if(v<0.2)return "black";
+  if(s<0.12)return v>0.85?"white":(v<0.3?"black":"gray");
+  if(s<0.28&&h>=20&&h<70&&v>0.55)return "beige";
+  if(h<15||h>=345)return (v>0.75&&s<0.45)?"pink":"red";
+  if(h<45)return v<0.6?"brown":(s<0.35?"beige":"orange");
+  if(h<70)return v<0.5?"brown":"yellow";
+  if(h<170)return "green";
+  if(h<260)return v<0.42?"navy":"blue";
+  if(h<300)return "purple";
+  return v<0.5?"purple":"pink";
+}
+function readColor(){
+  var r=region(96),c=document.createElement("canvas");c.width=r.w;c.height=r.h;
+  var x=c.getContext("2d",{willReadFrequently:true}),p=local(r,0.8);
+  x.beginPath();trace(x,r.w,r.h,p);x.closePath();x.clip();x.drawImage(img,r.sx,r.sy,r.sw,r.sh,0,0,r.w,r.h);
+  var d=x.getImageData(0,0,r.w,r.h).data,bins={},best=null;
+  for(var i=0;i<d.length;i+=4){
+    if(d[i+3]<200)continue;var n=nameOf(d[i],d[i+1],d[i+2]),o=bins[n]||(bins[n]={n:0,r:0,g:0,b:0});
+    o.n++;o.r+=d[i];o.g+=d[i+1];o.b+=d[i+2];
+  }
+  Object.keys(bins).forEach(function(k){if(!best||bins[k].n>bins[best].n)best=k;});
+  if(!best)return {key:"black",css:"#111"};
+  var o=bins[best];return {key:best,css:"rgb("+Math.round(o.r/o.n)+","+Math.round(o.g/o.n)+","+Math.round(o.b/o.n)+")"};
+}
+
+/* Магазины */
+var AR=/-AR$/i.test(navigator.language||"");
+function stores(tab,q){
+  var e=encodeURIComponent(q),list;
+  if(tab==="buy")list=[["Google Shopping","https://www.google.com/search?udm=28&q="+e],["Amazon","https://www.amazon.com/s?k="+e],["ASOS","https://www.asos.com/search/?q="+e]];
+  else if(tab==="cheap")list=[["SHEIN","https://www.shein.com/pdsearch/"+e+"/"],["AliExpress","https://www.aliexpress.com/wholesale?SearchText="+e],["Amazon ↑ $","https://www.amazon.com/s?k="+e+"&s=price-asc-rank"]];
+  else list=[["Vinted","https://www.vinted.com/catalog?search_text="+e],["eBay","https://www.ebay.com/sch/i.html?_nkw="+e+"&LH_ItemCondition=3000"],["Depop","https://www.depop.com/search/?q="+e]];
+  if(AR)list.unshift(["Mercado Libre","https://listado.mercadolibre.com.ar/"+encodeURIComponent(q.trim().replace(/\s+/g,"-"))+(tab==="used"?"_ITEM*CONDITION_2230581":"")+(tab==="cheap"?"_OrderId_PRICE":"")]);
+  return list;
+}
+var tab="buy",color=null,cat=null,items=[],unlocked=false;
+function renderStores(){
+  var q=$("q").value.trim(),box=$("stores");box.textContent="";
+  stores(tab,q||"x").forEach(function(s,i){
+    var a=document.createElement("a");a.className="store rise"+(q?"":" off");a.style.animationDelay=(i*70)+"ms";
+    a.href=q?s[1]:"#";a.target="_blank";a.rel="noopener noreferrer";
+    var n=document.createElement("span");n.textContent=s[0];var m=document.createElement("small");m.textContent=q?L.open+" · "+q:L.pickCat;
+    a.appendChild(n);a.appendChild(m);box.appendChild(a);
   });
-  $("unlock").hidden=unlocked;
 }
-$("go").addEventListener("click",function(){if(!closed)return;$("cut").src=cutout();unlocked=false;results();show("v-res");});
-$("unlock").addEventListener("click",function(){unlocked=true;results();});
-$("back").addEventListener("click",function(){show("v-draw");fit();});
+function setQuery(){if(cat)$("q").value=(color?COLORS[color.key][0]+" ":"")+cat;renderStores();}
+function renderCats(){
+  var box=$("cats");box.textContent="";
+  CATS.forEach(function(c){
+    var b=document.createElement("button");b.type="button";b.className="chip";b.textContent=c[LI];b.setAttribute("aria-pressed",cat===c[0]?"true":"false");
+    b.addEventListener("click",function(){cat=c[0];renderCats();setQuery();});box.appendChild(b);
+  });
+}
+function renderReal(){
+  var ol=$("res");ol.textContent="";
+  items.forEach(function(it,i){
+    var li=document.createElement("li");li.className="rise"+(!unlocked&&i>=3?" locked":"");li.style.animationDelay=Math.min(i,8)*60+"ms";
+    if(typeof it.thumbnail==="string"&&/^(https:\/\/|data:image\/)/.test(it.thumbnail)){var im=document.createElement("img");im.className="thumb";im.alt="";im.loading="lazy";im.referrerPolicy="no-referrer";im.src=it.thumbnail;li.appendChild(im);}
+    var b=document.createElement("div");b.className="b";
+    var t=document.createElement("a");t.className="t";t.textContent=it.title;t.href=it.url;t.target="_blank";t.rel="noopener noreferrer";
+    var s=document.createElement("div");s.className="src";s.textContent=(it.source||"")+(it.price?" · "+it.price+(it.currency?" "+it.currency:""):"");
+    b.appendChild(t);b.appendChild(s);li.appendChild(b);ol.appendChild(li);
+  });
+  $("unlock").hidden=unlocked||items.length<=3;
+}
+var STOP=/^(women|womens|woman|men|mens|man|for|with|and|the|buy|shop|online|sale|new|in|of|a|an|to|by|size|free|shipping|best|price|amazon|ebay|etsy|com|store|official|ladies|girls|boys|kids|style|fashion|real|genuine|premium)$/;
+function wordsFrom(list){
+  var cnt={},order=[];
+  list.slice(0,15).forEach(function(it){
+    var seen={};String(it.title||"").toLowerCase().replace(/['’]s\b/g,"").split(/[^a-z-]+/).forEach(function(w){
+      if(w.length<3||STOP.test(w)||seen[w])return;seen[w]=1;if(!cnt[w]){cnt[w]=0;order.push(w);}cnt[w]++;});
+  });
+  return order.filter(function(w){return cnt[w]>=3;}).sort(function(a,b){return cnt[b]-cnt[a];}).slice(0,4).join(" ");
+}
+function showResults(mode){
+  $("sticker").className="sticker";$("sticker").src=stickerPng();void $("sticker").offsetWidth;$("sticker").className="sticker pop";
+  var cp=$("colorPill");cp.textContent="";var sw=document.createElement("span");sw.className="sw";sw.style.background=color.css;cp.appendChild(sw);
+  cp.appendChild(document.createTextNode(L.color+": "+COLORS[color.key][LI]));
+  $("srcPill").textContent=mode==="real"?L.viaLens:L.onDevice;
+  $("realBlock").hidden=mode!=="real";$("catBlock").hidden=false;
+  $("resNote").textContent=mode==="real"?L.noteReal:(mode==="fail"?L.noteFail:L.noteLocal);
+  cat=null;unlocked=false;tab="buy";tabsUI();$("q").value="";
+  if(mode==="real"){renderReal();var w=wordsFrom(items);if(w){$("q").value=w;$("catBlock").hidden=true;}}
+  renderCats();renderStores();show("v-res");
+}
+function tabsUI(){Array.prototype.forEach.call(document.querySelectorAll(".tabs button"),function(b){b.setAttribute("aria-selected",b.getAttribute("data-tab")===tab?"true":"false");});}
+Array.prototype.forEach.call(document.querySelectorAll(".tabs button"),function(b){b.addEventListener("click",function(){tab=b.getAttribute("data-tab");tabsUI();renderStores();});});
+$("q").addEventListener("input",renderStores);
+$("unlock").addEventListener("click",function(){unlocked=true;renderReal();});
+$("back").addEventListener("click",function(){show("v-draw");fit();state();});
+
+/* Скан: анимация по обведённой области, пока идёт поиск */
+function scan(minMs,work){
+  scanning=true;state();var t0=performance.now(),done=false,result=null,steps=[L.s1,L.s2,L.s3];
+  work.then(function(r){result=r;done=true;},function(){result=null;done=true;});
+  return new Promise(function(res){
+    function frame(now){
+      var t=now-t0,ph=(t%900)/900;draw(ph);
+      $("drawHint").textContent=steps[Math.min(2,Math.floor(t/600))]+"…";
+      if(done&&t>=minMs){scanning=false;draw();res(result);}else requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  });
+}
+function askBackend(){
+  var ctl=window.AbortController?new AbortController():null,timer=setTimeout(function(){if(ctl)ctl.abort();},40000);
+  return fetch("api/search",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({image:searchJpeg()}),signal:ctl?ctl.signal:undefined})
+    .then(function(r){clearTimeout(timer);if(!r.ok)throw new Error("http "+r.status);return r.json();})
+    .then(function(j){return (j&&Array.isArray(j.items))?j.items.filter(function(it){return it&&it.title&&typeof it.url==="string"&&it.url.indexOf("https://")===0;}):[];});
+}
+$("go").addEventListener("click",function(){
+  if(!closed||scanning)return;
+  color=readColor();
+  if(!hasBackend){scan(1800,Promise.resolve(null)).then(function(){state();showResults("local");});return;}
+  scan(1800,askBackend()).then(function(got){state();if(got&&got.length){items=got;showResults("real");}else{items=[];showResults("fail");}});
+});
 })();
 </script>
 </body>

@@ -1,5 +1,5 @@
 // Кэш оболочки: приложение открывается без сети. При новой версии поменять имя кэша.
-const CACHE = "findit-demo-v1";
+const CACHE = "findit-demo-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
